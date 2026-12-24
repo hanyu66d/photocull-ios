@@ -1,0 +1,44 @@
+name: Build iOS PhotoCull Unsigned IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Xcode version
+        run: xcodebuild -version
+
+      - name: Build iOS App (Unsigned)
+        run: |
+          xcodebuild \
+            -project PhotoCull.xcodeproj \
+            -target PhotoCull \
+            -configuration Release \
+            -sdk iphoneos \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CONFIGURATION_BUILD_DIR="$PWD/build_out" \
+            build
+
+      - name: Package Unsigned IPA
+        run: |
+          ls -la build_out
+          mkdir -p Payload
+          cp -R build_out/PhotoCull.app Payload/
+          zip -rq PhotoCull_Unsigned.ipa Payload
+          ls -lh PhotoCull_Unsigned.ipa
+
+      - name: Upload PhotoCull_Unsigned.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhotoCull-Unsigned-IPA
+          path: PhotoCull_Unsigned.ipa

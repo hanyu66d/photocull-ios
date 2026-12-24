@@ -1,0 +1,182 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000010000000000000001 /* PhotoCullApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000001 /* PhotoCullApp.swift */; };
+		A10000020000000000000002 /* PhotoModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000020000000000000002 /* PhotoModels.swift */; };
+		A10000030000000000000003 /* PhotoAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000030000000000000003 /* PhotoAnalyzer.swift */; };
+		A10000040000000000000004 /* PhotoCullViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000040000000000000004 /* PhotoCullViewModel.swift */; };
+		A10000050000000000000005 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000050000000000000005 /* ContentView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		B10000010000000000000001 /* PhotoCullApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoCullApp.swift; sourceTree = "<group>"; };
+		B10000020000000000000002 /* PhotoModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoModels.swift; sourceTree = "<group>"; };
+		B10000030000000000000003 /* PhotoAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoAnalyzer.swift; sourceTree = "<group>"; };
+		B10000040000000000000004 /* PhotoCullViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoCullViewModel.swift; sourceTree = "<group>"; };
+		B10000050000000000000005 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		B10000060000000000000006 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B10000990000000000000099 /* PhotoCull.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PhotoCull.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		C10000000000000000000000 = {
+			isa = PBXGroup;
+			children = (
+				C10000010000000000000001 /* PhotoCull */,
+				C10000020000000000000002 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		C10000010000000000000001 /* PhotoCull */ = {
+			isa = PBXGroup;
+			children = (
+				B10000010000000000000001 /* PhotoCullApp.swift */,
+				B10000020000000000000002 /* PhotoModels.swift */,
+				B10000030000000000000003 /* PhotoAnalyzer.swift */,
+				B10000040000000000000004 /* PhotoCullViewModel.swift */,
+				B10000050000000000000005 /* ContentView.swift */,
+				B10000060000000000000006 /* Info.plist */,
+			);
+			path = PhotoCull;
+			sourceTree = "<group>";
+		};
+		C10000020000000000000002 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B10000990000000000000099 /* PhotoCull.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		D10000010000000000000001 /* PhotoCull */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E10000020000000000000002 /* Build configuration list for PBXNativeTarget "PhotoCull" */;
+			buildPhases = (
+				D20000010000000000000001 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = PhotoCull;
+			productName = PhotoCull;
+			productReference = B10000990000000000000099 /* PhotoCull.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		D00000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1540;
+				LastUpgradeCheck = 1540;
+			};
+			buildConfigurationList = E10000010000000000000001 /* Build configuration list for PBXProject "PhotoCull" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = zh_CN;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				zh_CN,
+				en,
+			);
+			mainGroup = C10000000000000000000000;
+			productRefGroup = C10000020000000000000002 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D10000010000000000000001 /* PhotoCull */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		D20000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000010000000000000001 /* PhotoCullApp.swift in Sources */,
+				A10000020000000000000002 /* PhotoModels.swift in Sources */,
+				A10000030000000000000003 /* PhotoAnalyzer.swift in Sources */,
+				A10000040000000000000004 /* PhotoCullViewModel.swift in Sources */,
+				A10000050000000000000005 /* ContentView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		F10000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		F10000020000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		F20000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = PhotoCull/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.yuweiwei.photocull;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		F20000020000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = PhotoCull/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.yuweiwei.photocull;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		E10000010000000000000001 /* Build configuration list for PBXProject "PhotoCull" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F10000010000000000000001 /* Debug */,
+				F10000020000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E10000020000000000000002 /* Build configuration list for PBXNativeTarget "PhotoCull" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F20000010000000000000001 /* Debug */,
+				F20000020000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = D00000010000000000000001 /* Project object */;
+}
