@@ -20,9 +20,15 @@ final class PhotoCullViewModel: ObservableObject {
     private var cancelRequested = false
 
     var filteredPhotos: [AnalyzedPhoto] {
-        switch selectedFilter {
+        photos(for: selectedFilter)
+    }
+
+    func photos(for filter: CullFilter) -> [AnalyzedPhoto] {
+        switch filter {
         case .allBad:
             return photos.filter { !$0.tags.isEmpty }
+        case .selectedToDelete:
+            return photos.filter(\.markedForDeletion)
         case .blurry:
             return photos.filter { $0.tags.contains(.blurry) }
         case .exposure:
@@ -35,6 +41,24 @@ final class PhotoCullViewModel: ObservableObject {
             return photos.filter { $0.tags.contains(.screenshot) }
         case .keep:
             return photos.filter { $0.tags.isEmpty }
+        }
+    }
+
+    var selectedCountInCurrentFilter: Int {
+        filteredPhotos.filter(\.markedForDeletion).count
+    }
+
+    func selectAllInCurrentFilter() {
+        let targetIds = Set(filteredPhotos.map(\.id))
+        for idx in photos.indices where targetIds.contains(photos[idx].id) {
+            photos[idx].markedForDeletion = true
+        }
+    }
+
+    func deselectAllInCurrentFilter() {
+        let targetIds = Set(filteredPhotos.map(\.id))
+        for idx in photos.indices where targetIds.contains(photos[idx].id) {
+            photos[idx].markedForDeletion = false
         }
     }
 

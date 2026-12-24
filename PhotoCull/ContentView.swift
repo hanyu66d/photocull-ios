@@ -65,9 +65,13 @@ struct ContentView: View {
             ZStack(alignment: .bottom) {
                 Color(red: 0.05, green: 0.06, blue: 0.09).ignoresSafeArea()
 
-                VStack(spacing: 12) {
+                VStack(spacing: 10) {
                     headerCard
                     filterStrip
+
+                    if !vm.photos.isEmpty && !vm.filteredPhotos.isEmpty {
+                        selectionActionBar
+                    }
 
                     if vm.isScanning && vm.photos.isEmpty {
                         scanningView
@@ -85,7 +89,7 @@ struct ContentView: View {
                     floatingDeleteBar
                 }
             }
-            .navigationTitle("废片秒清 v0.2")
+            .navigationTitle("废片秒清 v0.3")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -188,20 +192,62 @@ struct ContentView: View {
             HStack(spacing: 8) {
                 ForEach(CullFilter.allCases) { f in
                     let active = vm.selectedFilter == f
+                    let count = vm.photos(for: f).count
                     Button {
                         vm.selectedFilter = f
                         swipeIndex = 0
                     } label: {
-                        Text(f.rawValue)
+                        Text("\(f.rawValue)(\(count))")
                             .font(.caption.bold())
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
-                            .background(active ? Color.orange : Color.white.opacity(0.08), in: Capsule())
-                            .foregroundStyle(active ? .black : .white)
+                            .background(
+                                active
+                                    ? (f == .selectedToDelete ? Color.red : Color.orange)
+                                    : Color.white.opacity(0.08),
+                                in: Capsule()
+                            )
+                            .foregroundStyle(active ? (f == .selectedToDelete ? .white : .black) : .white)
                     }
                 }
             }
         }
+    }
+
+    private var selectionActionBar: some View {
+        let total = vm.filteredPhotos.count
+        let selected = vm.selectedCountInCurrentFilter
+        let allSelected = total > 0 && selected == total
+        return HStack(spacing: 10) {
+            Text("\(vm.selectedFilter.rawValue)：已选 \(selected) / \(total) 张")
+                .font(.caption.bold())
+                .foregroundStyle(.secondary)
+            Spacer()
+            Button {
+                if allSelected {
+                    vm.deselectAllInCurrentFilter()
+                } else {
+                    vm.selectAllInCurrentFilter()
+                }
+            } label: {
+                Label(allSelected ? "取消全选" : "全选本类", systemImage: allSelected ? "xmark.circle" : "checkmark.circle.fill")
+                    .font(.caption.bold())
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 5)
+                    .background(allSelected ? Color.white.opacity(0.14) : Color.orange.opacity(0.22), in: Capsule())
+                    .foregroundStyle(allSelected ? .white : .orange)
+            }
+            if selected > 0 && !allSelected {
+                Button("清空本类勾选") {
+                    vm.deselectAllInCurrentFilter()
+                }
+                .font(.caption.bold())
+                .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
     }
 
     private var scanningView: some View {

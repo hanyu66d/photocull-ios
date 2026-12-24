@@ -148,6 +148,7 @@ struct SimilarCluster: Identifiable {
 
 enum CullFilter: String, CaseIterable, Identifiable {
     case allBad = "全部废片"
+    case selectedToDelete = "已选待删"
     case blurry = "模糊虚焦"
     case exposure = "曝光异常"
     case similar = "相似连拍"
