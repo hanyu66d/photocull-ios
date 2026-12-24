@@ -10,12 +10,14 @@ final class PhotoCullViewModel: ObservableObject {
     @Published var clusters: [SimilarCluster] = []
     @Published var isScanning = false
     @Published var scanProgress: Double = 0
-    @Published var scanStatusText = "点击开始扫描相册，自动识别模糊、过曝、闭眼与相似连拍废片"
+    @Published var scanStatusText = "选择扫描范围后点击开始，端侧离线识别模糊、过曝、闭眼与连拍废片"
+    @Published var selectedScope: ScanScope = .recent1000
     @Published var selectedFilter: CullFilter = .allBad
     @Published var blurThreshold: Double = 30.0
     @Published var lastDeletedSummary: String?
 
     private let analyzer = PhotoAnalyzer()
+    private var cancelRequested = false
 
     var filteredPhotos: [AnalyzedPhoto] {
         switch selectedFilter {
@@ -44,19 +46,39 @@ final class PhotoCullViewModel: ObservableObject {
         markedPhotos.reduce(0) { $0 + $1.fileSizeBytes }
     }
 
-    func requestAccessAndScan(limit: Int = 200) async {
+    /// 删除前按分类汇总待删照片张数与预计释放空间
+    var deleteCategoryBreakdown: [DeleteCategorySummary] {
+        var counts: [DeleteCategory: Int] = [:]
+        var sizes: [DeleteCategory: Int64] = [:]
+        for item in markedPhotos {
+            let cat = item.primaryDeleteCategory
+            counts[cat, default: 0] += 1
+            sizes[cat, default: 0] += item.fileSizeBytes
+        }
+        return DeleteCategory.allCases.compactMap { cat in
+            guard let c = counts[cat], c > 0 else { return nil }
+            return DeleteCategorySummary(category: cat, count: c, bytes: sizes[cat] ?? 0)
+        }
+    }
+
+    func stopScanning() {
+        cancelRequested = true
+    }
+
+    func requestAccessAndScan() async {
         let status = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
         authStatus = status
         guard status == .authorized || status == .limited else {
             scanStatusText = "未获得相册权限，请在「设置 → 隐私与安全性 → 照片」中开启访问。"
             return
         }
-        await scanRecentPhotos(limit: limit)
+        await scanPhotos(limit: selectedScope.rawValue)
     }
 
-    func scanRecentPhotos(limit: Int = 200) async {
+    func scanPhotos(limit: Int) async {
         guard !isScanning else { return }
         isScanning = true
+        cancelRequested = false
         scanProgress = 0
         lastDeletedSummary = nil
         photos = []
@@ -64,7 +86,7 @@ final class PhotoCullViewModel: ObservableObject {
 
         let fetchOpts = PHFetchOptions()
         fetchOpts.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
-        fetchOpts.fetchLimit = limit
+        fetchOpts.fetchLimit = limit // 0 表示扫描全部相册，无张数上限
         let fetched = PHAsset.fetchAssets(with: .image, options: fetchOpts)
         let total = fetched.count
 
@@ -75,21 +97,26 @@ final class PhotoCullViewModel: ObservableObject {
         }
 
         var analyzed: [AnalyzedPhoto] = []
+        analyzed.reserveCapacity(total)
         var fpItems: [(id: String, date: Date, fp: VNFeaturePrintObservation?)] = []
+        fpItems.reserveCapacity(total)
 
         for idx in 0..<total {
+            if cancelRequested { break }
             let asset = fetched.object(at: idx)
-            scanStatusText = "正在端侧分析第 \(idx + 1) / \(total) 张照片..."
             scanProgress = Double(idx + 1) / Double(total)
+            if idx % 10 == 0 || idx == total - 1 {
+                let badNow = analyzed.filter { !$0.tags.isEmpty }.count
+                scanStatusText = "正在分析第 \(idx + 1) / \(total) 张（已检出 \(badNow) 张废片）..."
+            }
 
-            guard let thumb = await analyzer.fetchThumbnail(for: asset) else { continue }
+            guard let img = await analyzer.fetchAnalysisImage(for: asset) else { continue }
             let isShot = asset.mediaSubtypes.contains(.photoScreenshot)
-            let result = await analyzer.analyze(image: thumb, isScreenshot: isShot)
+            let result = await analyzer.analyze(image: img, isScreenshot: isShot)
 
             var tags = Set<PhotoIssueTag>()
             if isShot { tags.insert(.screenshot) }
             if result.metrics.sharpness < blurThreshold && !isShot { tags.insert(.blurry) }
-            // 保护高锐度夜景照不被误判为欠曝废片
             let isTrueDarkFail =
                 (result.metrics.brightness < 48 && (result.metrics.darkClipRatio > 0.55 || result.metrics.sharpness < 45))
                 || result.metrics.darkClipRatio > 0.72
@@ -100,7 +127,6 @@ final class PhotoCullViewModel: ObservableObject {
             let item = AnalyzedPhoto(
                 id: asset.localIdentifier,
                 asset: asset,
-                thumbnail: thumb,
                 fileSizeBytes: PhotoAnalyzer.estimateAssetFileSize(asset),
                 creationDate: asset.creationDate ?? .distantPast,
                 metrics: result.metrics,
@@ -111,10 +137,15 @@ final class PhotoCullViewModel: ObservableObject {
             )
             analyzed.append(item)
             fpItems.append((asset.localIdentifier, item.creationDate, result.featurePrint))
+
+            // 边扫边刷新，每 40 张同步一次界面
+            if analyzed.count % 40 == 0 {
+                photos = analyzed
+                await Task.yield()
+            }
         }
 
-        // Run Vision FeaturePrint similar-burst clustering
-        scanStatusText = "正在聚类相似连拍并挑选每组最佳成片..."
+        scanStatusText = "正在对 \(analyzed.count) 张照片进行相似连拍聚类择优..."
         let rawClusters = await analyzer.clusterSimilarPhotos(items: fpItems)
         var builtClusters: [SimilarCluster] = []
 
@@ -138,7 +169,8 @@ final class PhotoCullViewModel: ObservableObject {
         clusters = builtClusters
         isScanning = false
         let badCount = analyzed.filter { !$0.tags.isEmpty }.count
-        scanStatusText = "扫描完成：共 \(analyzed.count) 张，智能识别出 \(badCount) 张疑似废片（含 \(builtClusters.count) 组连拍）"
+        let stopPrefix = cancelRequested ? "已提前停止：" : "扫描完成："
+        scanStatusText = "\(stopPrefix)共分析 \(analyzed.count) 张，识别出 \(badCount) 张废片（含 \(builtClusters.count) 组连拍）"
     }
 
     func toggleMark(photoId: String) {
@@ -151,10 +183,22 @@ final class PhotoCullViewModel: ObservableObject {
         photos[idx].markedForDeletion = delete
     }
 
+    /// 在删除确认弹窗中一键取消勾选某个分类（例如想暂时保留所有截图）
+    func unmarkCategory(_ category: DeleteCategory) {
+        for idx in photos.indices {
+            if photos[idx].markedForDeletion && photos[idx].primaryDeleteCategory == category {
+                photos[idx].markedForDeletion = false
+            }
+        }
+    }
+
     /// 调用 iOS PhotoKit 原生接口安全移入「最近删除」（30 天内可随时恢复）
     func deleteMarkedPhotos() async {
         let targets = markedPhotos
         guard !targets.isEmpty else { return }
+        let breakdownText = deleteCategoryBreakdown
+            .map { "\($0.category.rawValue)\($0.count)张" }
+            .joined(separator: "、")
         let assets = targets.map(\.asset) as NSArray
         let freedMB = Double(estimatedSavedBytes) / (1024 * 1024)
 
@@ -164,9 +208,14 @@ final class PhotoCullViewModel: ObservableObject {
             }
             let deletedIds = Set(targets.map(\.id))
             photos.removeAll { deletedIds.contains($0.id) }
-            lastDeletedSummary = String(format: "✅ 已安全移入「最近删除」%d 张照片，释放约 %.1f MB 空间", targets.count, freedMB)
+            lastDeletedSummary = String(
+                format: "✅ 已移入「最近删除」共 %d 张（%@），释放约 %.1f MB",
+                targets.count,
+                breakdownText,
+                freedMB
+            )
         } catch {
-            lastDeletedSummary = "用户取消了系统删除确认或操作失败：\(error.localizedDescription)"
+            lastDeletedSummary = "已取消系统删除或操作失败：\(error.localizedDescription)"
         }
     }
 

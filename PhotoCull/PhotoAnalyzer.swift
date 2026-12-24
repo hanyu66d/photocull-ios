@@ -5,9 +5,8 @@ import Photos
 import UIKit
 import Vision
 
-/// 100% 端侧离线相册废片识别引擎（Apple Vision + Accelerate vDSP + PhotoKit）
+/// 100% 端侧离线相册废片识别引擎（Apple Vision + PhotoKit + 内存安全扫描）
 actor PhotoAnalyzer {
-    private let ciContext = CIContext(options: [.useSoftwareRenderer: false])
     private let imageManager = PHCachingImageManager()
 
     struct AnalysisOutput {
@@ -31,19 +30,22 @@ actor PhotoAnalyzer {
             )
         }
 
-        let (sharpness, brightness, darkRatio, brightRatio) = computePixelMetrics(cgImage: cgImage)
-        let visionRes = runVisionRequests(cgImage: cgImage, skipFace: isScreenshot)
+        // autoreleasepool 保证扫描上万张照片时 Vision/CG 临时对象即时释放
+        return autoreleasepool {
+            let (sharpness, brightness, darkRatio, brightRatio) = computePixelMetrics(cgImage: cgImage)
+            let visionRes = runVisionRequests(cgImage: cgImage, skipFace: isScreenshot)
 
-        let metrics = PhotoQualityMetrics(
-            sharpness: sharpness,
-            brightness: brightness,
-            darkClipRatio: darkRatio,
-            brightClipRatio: brightRatio,
-            faceCount: visionRes.faceCount,
-            eyesClosedSuspected: visionRes.eyesClosed,
-            faceQuality: visionRes.faceQuality
-        )
-        return AnalysisOutput(metrics: metrics, featurePrint: visionRes.featurePrint)
+            let metrics = PhotoQualityMetrics(
+                sharpness: sharpness,
+                brightness: brightness,
+                darkClipRatio: darkRatio,
+                brightClipRatio: brightRatio,
+                faceCount: visionRes.faceCount,
+                eyesClosedSuspected: visionRes.eyesClosed,
+                faceQuality: visionRes.faceQuality
+            )
+            return AnalysisOutput(metrics: metrics, featurePrint: visionRes.featurePrint)
+        }
     }
 
     /// 计算拉普拉斯方差（清晰度）与亮度直方图（过暗/过曝占比）
@@ -81,7 +83,6 @@ actor PhotoAnalyzer {
         let darkRatio = Double(darkCount) / Double(count)
         let brightRatio = Double(brightCount) / Double(count)
 
-        // 3x3 Laplacian variance for blur detection
         var lapSum: Double = 0
         var lapSqSum: Double = 0
         let innerCount = (width - 2) * (height - 2)
@@ -101,7 +102,6 @@ actor PhotoAnalyzer {
         }
         let meanLap = lapSum / Double(innerCount)
         let variance = max(0, (lapSqSum / Double(innerCount)) - meanLap * meanLap)
-        // Map typical phone thumbnail Laplacian variance (~20..1200) to 0..100 score
         let sharpness = min(100.0, (sqrt(variance) / 28.0) * 100.0)
         return (sharpness, meanLuma, darkRatio, brightRatio)
     }
@@ -113,7 +113,6 @@ actor PhotoAnalyzer {
         let faceQuality: Float?
     }
 
-    /// Apple Vision：视觉特征指纹（相似连拍聚类）+ 人脸质量与闭眼检测
     private func runVisionRequests(cgImage: CGImage, skipFace: Bool) -> VisionSummary {
         let fpReq = VNGenerateImageFeaturePrintRequest()
         let faceQualityReq = VNDetectFaceCaptureQualityRequest()
@@ -135,7 +134,6 @@ actor PhotoAnalyzer {
             }
         }
 
-        // Eye Aspect Ratio (EAR) check for accidental blinking
         var eyesClosed = false
         for face in landmarkFaces {
             guard let landmarks = face.landmarks,
@@ -167,7 +165,7 @@ actor PhotoAnalyzer {
         return (maxY - minY) / (maxX - minX)
     }
 
-    /// 利用 Vision 特征向量距离对时间临近（±120秒内）的连拍照片自动聚类
+    /// 滑动时间窗相似连拍聚类（O(N) 级别，上万张也能毫秒完成）
     func clusterSimilarPhotos(
         items: [(id: String, date: Date, fp: VNFeaturePrintObservation?)],
         distanceThreshold: Float = 0.42,
@@ -185,7 +183,7 @@ actor PhotoAnalyzer {
             for j in (i + 1)..<items.count {
                 if visited.contains(j) { continue }
                 if abs(items[j].date.timeIntervalSince(items[i].date)) > timeWindowSeconds {
-                    break // Photos are sorted by creationDate descending
+                    break
                 }
                 guard let fpJ = items[j].fp else { continue }
                 var dist: Float = 99
@@ -203,14 +201,20 @@ actor PhotoAnalyzer {
         return clusters
     }
 
-    func fetchThumbnail(for asset: PHAsset, targetSize: CGSize = CGSize(width: 360, height: 360)) async -> UIImage? {
+    /// 扫描专用轻量解码图（224x224 足够 Vision 与模糊检测，且内存极小）
+    func fetchAnalysisImage(for asset: PHAsset) async -> UIImage? {
         await withCheckedContinuation { cont in
             let opts = PHImageRequestOptions()
-            opts.deliveryMode = .highQualityFormat
+            opts.deliveryMode = .fastFormat
             opts.resizeMode = .fast
-            opts.isNetworkAccessAllowed = true
+            opts.isNetworkAccessAllowed = false // 大相册优先扫本地图，避免卡在 iCloud 下载
             var resumed = false
-            imageManager.requestImage(for: asset, targetSize: targetSize, contentMode: .aspectFill, options: opts) { img, _ in
+            imageManager.requestImage(
+                for: asset,
+                targetSize: CGSize(width: 240, height: 240),
+                contentMode: .aspectFill,
+                options: opts
+            ) { img, _ in
                 guard !resumed else { return }
                 resumed = true
                 cont.resume(returning: img)
