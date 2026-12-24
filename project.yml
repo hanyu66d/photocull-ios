@@ -11,8 +11,9 @@ targets:
       - path: PhotoCull
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.yuweiwei.photocull
+        PRODUCT_BUNDLE_IDENTIFIER: com.yuweiwei.photoclean
         INFOPLIST_FILE: PhotoCull/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO

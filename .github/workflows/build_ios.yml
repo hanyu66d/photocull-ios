@@ -1,4 +1,4 @@
-name: Build iOS PhotoCull Unsigned IPA
+name: Build iOS photo_clean Unsigned IPA
 
 on:
   push:
@@ -29,16 +29,21 @@ jobs:
             CONFIGURATION_BUILD_DIR="$PWD/build_out" \
             build
 
-      - name: Package Unsigned IPA
+      - name: Verify App Bundle Icon & Display Name
         run: |
-          ls -la build_out
-          mkdir -p Payload
-          cp -R build_out/PhotoCull.app Payload/
-          zip -rq PhotoCull_Unsigned.ipa Payload
-          ls -lh PhotoCull_Unsigned.ipa
+          ls -la build_out/photo_clean.app
+          plutil -p build_out/photo_clean.app/Info.plist
+          test -f build_out/photo_clean.app/Assets.car
 
-      - name: Upload PhotoCull_Unsigned.ipa Artifact
+      - name: Package Unsigned photo_clean.ipa
+        run: |
+          mkdir -p Payload
+          cp -R build_out/photo_clean.app Payload/
+          zip -rq photo_clean.ipa Payload
+          ls -lh photo_clean.ipa
+
+      - name: Upload photo_clean.ipa Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PhotoCull-Unsigned-IPA
-          path: PhotoCull_Unsigned.ipa
+          name: photo_clean-Unsigned-IPA
+          path: photo_clean.ipa

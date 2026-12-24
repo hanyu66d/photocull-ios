@@ -15,7 +15,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "D10000010000000000000001"
-               BuildableName = "PhotoCull.app"
+               BuildableName = "photo_clean.app"
                BlueprintName = "PhotoCull"
                ReferencedContainer = "container:PhotoCull.xcodeproj">
             </BuildableReference>
@@ -37,7 +37,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "D10000010000000000000001"
-            BuildableName = "PhotoCull.app"
+            BuildableName = "photo_clean.app"
             BlueprintName = "PhotoCull"
             ReferencedContainer = "container:PhotoCull.xcodeproj">
          </BuildableReference>
